@@ -2,23 +2,24 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <title>Sky Defender</title>
 <style>
   * { margin:0; padding:0; box-sizing:border-box; }
-  body { background:#000; overflow:hidden; font-family:'Arial Black',sans-serif; user-select:none; }
+  body { background:#000; overflow:hidden; font-family:'Arial Black',sans-serif; user-select:none; touch-action:none; }
   canvas { display:block; cursor:none; }
-  #score { position:fixed; top:16px; right:20px; color:#0ff; font-size:28px; text-shadow:0 0 10px #0ff; }
-  #combo { position:fixed; top:56px; right:20px; color:#ff0; font-size:20px; text-shadow:0 0 8px #ff0; opacity:0; transition:opacity 0.3s; }
-  #overlay { position:fixed; inset:0; background:rgba(0,0,0,0.9); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; gap:10px; }
-  #overlay h1 { font-size:52px; color:#0ff; text-shadow:0 0 20px #0af; letter-spacing:4px; }
-  #overlay .sub { font-size:16px; color:#aef; max-width:500px; text-align:center; line-height:1.8; }
-  #overlay .final { font-size:36px; color:#ff0; }
-  #overlay table { font-size:13px; color:#cef; border-collapse:collapse; margin:6px 0; }
-  #overlay td { padding:4px 16px; vertical-align:middle; }
-  #overlay td:first-child { width:60px; text-align:center; }
+  #score { position:fixed; top:16px; right:20px; color:#0ff; font-size:clamp(18px,5vw,28px); text-shadow:0 0 10px #0ff; }
+  #combo { position:fixed; top:clamp(44px,10vw,56px); right:20px; color:#ff0; font-size:clamp(14px,4vw,20px); text-shadow:0 0 8px #ff0; opacity:0; transition:opacity 0.3s; }
+  #overlay { position:fixed; inset:0; background:rgba(0,0,0,0.92); display:flex; flex-direction:column; align-items:center; justify-content:center; color:#fff; gap:8px; overflow-y:auto; padding:16px; }
+  #overlay h1 { font-size:clamp(28px,8vw,52px); color:#0ff; text-shadow:0 0 20px #0af; letter-spacing:4px; }
+  #overlay .sub { font-size:clamp(12px,3.2vw,16px); color:#aef; max-width:500px; text-align:center; line-height:1.7; }
+  #overlay .final { font-size:clamp(22px,6vw,36px); color:#ff0; text-align:center; }
+  #overlay table { font-size:clamp(11px,2.8vw,13px); color:#cef; border-collapse:collapse; margin:4px 0; }
+  #overlay td { padding:3px 10px; vertical-align:middle; }
+  #overlay td:first-child { width:52px; text-align:center; }
   .threat-icon { display:inline-block; width:48px; height:20px; }
-  .btn { margin-top:16px; padding:12px 44px; font-size:22px; font-family:inherit; background:linear-gradient(#0af,#06f); border:none; border-radius:40px; color:#fff; cursor:pointer; box-shadow:0 4px 20px #0af4; }
-  .btn:hover { transform:scale(1.05); }
+  .btn { margin-top:12px; padding:clamp(10px,3vw,12px) clamp(28px,8vw,44px); font-size:clamp(16px,5vw,22px); font-family:inherit; background:linear-gradient(#0af,#06f); border:none; border-radius:40px; color:#fff; cursor:pointer; box-shadow:0 4px 20px #0af4; -webkit-tap-highlight-color:transparent; }
+  .btn:active { transform:scale(0.97); }
 </style>
 </head>
 <body>
@@ -55,34 +56,26 @@ function resize() {
 resize();
 window.addEventListener('resize', () => { resize(); if(running) buildCity(); });
 
-// ── DRAWERS ───────────────────────────────────────────────────────────────────
-// Each draws at origin (0,0) facing RIGHT. Caller handles translate/rotate.
-
 function drawReconDrone(c, s=1) {
   c.save(); c.scale(s,s);
-  // arms X shape
   const arms=[[-1,-1],[1,-1],[1,1],[-1,1]];
   c.strokeStyle='#888'; c.lineWidth=3;
   arms.forEach(([ax,ay])=>{
     c.beginPath(); c.moveTo(0,0); c.lineTo(ax*18,ay*18); c.stroke();
-    // rotor disc
     c.save(); c.translate(ax*18,ay*18);
     c.strokeStyle='rgba(150,220,255,0.6)'; c.lineWidth=1.5;
     c.beginPath(); c.arc(0,0,7,0,Math.PI*2); c.stroke();
     c.fillStyle='#aaa'; c.beginPath(); c.arc(0,0,2,0,Math.PI*2); c.fill();
     c.restore();
   });
-  // body
   c.fillStyle='#667'; c.beginPath(); c.arc(0,0,8,0,Math.PI*2); c.fill();
   c.fillStyle='#99c'; c.beginPath(); c.arc(0,0,4,0,Math.PI*2); c.fill();
-  // camera
   c.fillStyle='#0af'; c.beginPath(); c.arc(0,5,3,0,Math.PI*2); c.fill();
   c.restore();
 }
 
 function drawCruiseMissile(c, s=1) {
   c.save(); c.scale(s,s);
-  // body
   const g = c.createLinearGradient(-22,0,22,0);
   g.addColorStop(0,'#334'); g.addColorStop(0.5,'#778'); g.addColorStop(1,'#445');
   c.fillStyle=g;
@@ -90,18 +83,14 @@ function drawCruiseMissile(c, s=1) {
   c.moveTo(22,0); c.bezierCurveTo(18,-5,-18,-6,-22,0);
   c.bezierCurveTo(-18,6,18,6,22,0);
   c.fill();
-  // nose
   c.fillStyle='#aab';
   c.beginPath(); c.moveTo(22,0); c.lineTo(32,0); c.lineTo(22,4); c.closePath(); c.fill();
-  // wings
   c.fillStyle='#556';
   c.beginPath(); c.moveTo(0,-6); c.lineTo(-8,-22); c.lineTo(-14,-6); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(0,6);  c.lineTo(-8,22);  c.lineTo(-14,6);  c.closePath(); c.fill();
-  // tail fin
   c.fillStyle='#445';
   c.beginPath(); c.moveTo(-22,-4); c.lineTo(-30,-14); c.lineTo(-22,0); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(-22,4);  c.lineTo(-30,14);  c.lineTo(-22,0);  c.closePath(); c.fill();
-  // engine glow
   const eg = c.createRadialGradient(-22,0,0,-22,0,10);
   eg.addColorStop(0,'rgba(255,150,50,0.9)'); eg.addColorStop(1,'rgba(255,50,0,0)');
   c.fillStyle=eg; c.beginPath(); c.arc(-22,0,10,0,Math.PI*2); c.fill();
@@ -110,17 +99,14 @@ function drawCruiseMissile(c, s=1) {
 
 function drawBallisticMissile(c, s=1) {
   c.save(); c.scale(s,s);
-  // body — tall & slender, pointing up (drawn along Y)
   const bg = c.createLinearGradient(-8,0,8,0);
   bg.addColorStop(0,'#445'); bg.addColorStop(0.5,'#99a'); bg.addColorStop(1,'#445');
   c.fillStyle=bg;
   c.beginPath();
   c.moveTo(-6,20); c.lineTo(-6,-14); c.bezierCurveTo(-6,-28,6,-28,6,-14); c.lineTo(6,20); c.closePath();
   c.fill();
-  // nose cone
   c.fillStyle='#cc3333';
   c.beginPath(); c.moveTo(-5,-14); c.bezierCurveTo(-5,-30,5,-30,5,-14); c.closePath(); c.fill();
-  // fins at base
   c.fillStyle='#334';
   [[-6,20],[ 6,20]].forEach(([bx,by],i)=>{
     c.beginPath();
@@ -129,7 +115,6 @@ function drawBallisticMissile(c, s=1) {
     c.lineTo(bx,by-8);
     c.closePath(); c.fill();
   });
-  // exhaust
   const exg = c.createRadialGradient(0,22,0,0,22,14);
   exg.addColorStop(0,'rgba(255,220,100,1)'); exg.addColorStop(0.4,'rgba(255,100,20,0.8)'); exg.addColorStop(1,'rgba(255,0,0,0)');
   c.fillStyle=exg; c.beginPath(); c.arc(0,22,14,0,Math.PI*2); c.fill();
@@ -138,11 +123,9 @@ function drawBallisticMissile(c, s=1) {
 
 function drawSwarmDrone(c, s=1) {
   c.save(); c.scale(s,s);
-  // compact hex drone
   c.strokeStyle='#f0f'; c.lineWidth=2;
   c.beginPath(); c.arc(0,0,10,0,Math.PI*2); c.stroke();
   c.fillStyle='rgba(255,0,255,0.15)'; c.beginPath(); c.arc(0,0,10,0,Math.PI*2); c.fill();
-  // 4 mini arms
   [[1,0],[-1,0],[0,1],[0,-1]].forEach(([ax,ay])=>{
     c.strokeStyle='#c0c'; c.lineWidth=1.5;
     c.beginPath(); c.moveTo(ax*4,ay*4); c.lineTo(ax*14,ay*14); c.stroke();
@@ -155,21 +138,17 @@ function drawSwarmDrone(c, s=1) {
 
 function drawHypersonic(c, s=1) {
   c.save(); c.scale(s,s);
-  // sleek wedge body
   const hg = c.createLinearGradient(-30,0,30,0);
   hg.addColorStop(0,'#113'); hg.addColorStop(0.4,'#46f'); hg.addColorStop(1,'#0cf');
   c.fillStyle=hg;
   c.beginPath();
   c.moveTo(34,0); c.lineTo(-20,-7); c.lineTo(-30,0); c.lineTo(-20,7); c.closePath(); c.fill();
-  // plasma glow on nose
   const pg = c.createRadialGradient(30,0,0,30,0,18);
   pg.addColorStop(0,'rgba(180,240,255,1)'); pg.addColorStop(0.4,'rgba(0,200,255,0.6)'); pg.addColorStop(1,'rgba(0,100,255,0)');
   c.fillStyle=pg; c.beginPath(); c.arc(30,0,18,0,Math.PI*2); c.fill();
-  // delta wings
   c.fillStyle='rgba(50,80,200,0.8)';
   c.beginPath(); c.moveTo(5,-7); c.lineTo(-18,-26); c.lineTo(-24,-7); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(5,7);  c.lineTo(-18,26);  c.lineTo(-24,7);  c.closePath(); c.fill();
-  // engine streaks
   for (let i=-1;i<=1;i++) {
     const sg=c.createLinearGradient(-30,0,-55,0);
     sg.addColorStop(0,'rgba(100,180,255,0.8)'); sg.addColorStop(1,'rgba(0,80,255,0)');
@@ -181,27 +160,22 @@ function drawHypersonic(c, s=1) {
 
 function drawPassengerPlane(c, s=1) {
   c.save(); c.scale(s,s);
-  // fuselage
   const fg=c.createLinearGradient(0,-8,0,8);
   fg.addColorStop(0,'#e8eef8'); fg.addColorStop(1,'#b0bcd0');
   c.fillStyle=fg;
   c.beginPath();
   c.moveTo(36,0); c.bezierCurveTo(28,-5,-28,-5,-34,0);
   c.bezierCurveTo(-28,5,28,5,36,0); c.fill();
-  // main wings
   const wg=c.createLinearGradient(0,-30,0,30);
   wg.addColorStop(0,'#c8d8f0'); wg.addColorStop(1,'#8898b8');
   c.fillStyle=wg;
   c.beginPath(); c.moveTo(8,-5); c.lineTo(-4,-42); c.lineTo(-20,-5); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(8,5);  c.lineTo(-4,42);  c.lineTo(-20,5);  c.closePath(); c.fill();
-  // tail
   c.fillStyle='#a0b0cc';
   c.beginPath(); c.moveTo(-28,-5); c.lineTo(-36,-20); c.lineTo(-30,-5); c.closePath(); c.fill();
   c.beginPath(); c.moveTo(-28,5);  c.lineTo(-36,20);  c.lineTo(-30,5);  c.closePath(); c.fill();
-  // windows
   c.fillStyle='rgba(180,230,255,0.9)';
   for (let i=-2;i<=3;i++) c.fillRect(i*8-3,-3,5,5);
-  // engines
   [-22,22].forEach(ey=>{
     c.fillStyle='#778';
     c.beginPath(); c.ellipse(-2,ey,8,4,0,0,Math.PI*2); c.fill();
@@ -211,7 +185,6 @@ function drawPassengerPlane(c, s=1) {
 
 function drawBalloon(c, s=1) {
   c.save(); c.scale(s,s);
-  // envelope
   const bg=c.createRadialGradient(-5,-12,2,-5,-18,26);
   bg.addColorStop(0,'rgba(255,230,80,1)'); bg.addColorStop(0.6,'rgba(255,140,20,0.9)'); bg.addColorStop(1,'rgba(180,60,0,0.7)');
   c.fillStyle=bg;
@@ -220,13 +193,11 @@ function drawBalloon(c, s=1) {
   for (let a=-Math.PI/2;a<=Math.PI/2;a+=Math.PI/5) {
     c.beginPath(); c.moveTo(0,-42); c.lineTo(0,6); c.stroke();
   }
-  // basket strings
   c.strokeStyle='#a86'; c.lineWidth=1.2;
   [[-8,6],[8,6]].forEach(([bx,by])=>{
     c.beginPath(); c.moveTo(bx,by); c.lineTo(-5,22); c.stroke();
     c.beginPath(); c.moveTo(bx,by); c.lineTo(5,22); c.stroke();
   });
-  // basket
   c.fillStyle='#8b6040';
   c.beginPath(); c.roundRect(-7,20,14,10,2); c.fill();
   c.restore();
@@ -234,7 +205,6 @@ function drawBalloon(c, s=1) {
 
 const DRAWERS = [drawReconDrone,drawCruiseMissile,drawBallisticMissile,drawSwarmDrone,drawHypersonic,drawPassengerPlane,drawBalloon];
 
-// Draw legend icons after DOM ready
 setTimeout(()=>{
   DRAWERS.forEach((fn,i)=>{
     const ic=document.getElementById(`ic${i}`);
@@ -246,7 +216,6 @@ setTimeout(()=>{
   });
 },100);
 
-// ── Threat defs ───────────────────────────────────────────────────────────────
 const THREATS = [
   { id:'recon',      draw:drawReconDrone,      pts:1, speed:1.4, color:'#88f',  radius:22 },
   { id:'cruise',     draw:drawCruiseMissile,   pts:2, speed:2.2, color:'#f44',  radius:24 },
@@ -259,20 +228,18 @@ const FRIENDLIES = [
   { id:'balloon', draw:drawBalloon,        color:'#fa0', friendly:true, radius:20 },
 ];
 
-// ── State ─────────────────────────────────────────────────────────────────────
 let targets=[],particles=[],slashTrail=[],effects=[],explosions=[];
 let fallingCivs=[],fires=[];
 let smokeOpacity=0;
 let friendlyCount=0;
+let friendlyCooldown=0, peacefulDay=false;
 let score=0,lives=10,running=false,frame=0;
-let dayTime=0;      // 0.0 – 1.0 within current day cycle
-let dayCount=0;     // full days survived
-const DAY_FRAMES=1800; // 30s at 60fps = 1 day
+let dayTime=0, dayCount=0;
+const DAY_FRAMES=1800;
 let combo=0,comboTimer=0;
 let spawnTimer=0,difficulty=0;
 let mx=-999,my=-999,pmx=-999,pmy=-999;
 
-// ── City ──────────────────────────────────────────────────────────────────────
 const BLDG_PROFILES=[
   {rw:0.044,rh:0.17},{rw:0.048,rh:0.26},{rw:0.052,rh:0.37},{rw:0.046,rh:0.48},{rw:0.050,rh:0.60},
   {rw:0.050,rh:0.53},{rw:0.046,rh:0.42},{rw:0.052,rh:0.30},{rw:0.048,rh:0.20},{rw:0.044,rh:0.13},
@@ -293,11 +260,9 @@ function buildCity() {
 
 function renderCity() {
   cityCtx.clearRect(0,0,W,H);
-  // ground
   const gg=cityCtx.createLinearGradient(0,GROUND_Y,0,H);
   gg.addColorStop(0,'#0a1520'); gg.addColorStop(1,'#050d15');
   cityCtx.fillStyle=gg; cityCtx.fillRect(0,GROUND_Y,W,H-GROUND_Y);
-
   buildings.forEach(b=>{
     if (!b.alive) {
       cityCtx.fillStyle='#2a1f1a';
@@ -308,12 +273,10 @@ function renderCity() {
     const g=cityCtx.createLinearGradient(b.x,0,b.x+b.w,0);
     g.addColorStop(0,'#1a2a3a'); g.addColorStop(1,'#0d1820');
     cityCtx.fillStyle=g; cityCtx.fillRect(b.x,top,b.w,b.h);
-    // windows
     cityCtx.fillStyle='rgba(255,220,100,0.55)';
     for (let wy=top+8;wy<GROUND_Y-6;wy+=11)
       for (let wx=b.x+4;wx<b.x+b.w-4;wx+=8)
         cityCtx.fillRect(wx,wy,4,6);
-    // antenna
     if (b.h>H*0.12) {
       cityCtx.strokeStyle='#2a4060'; cityCtx.lineWidth=2;
       cityCtx.beginPath(); cityCtx.moveTo(b.x+b.w/2,top); cityCtx.lineTo(b.x+b.w/2,top-20); cityCtx.stroke();
@@ -334,7 +297,6 @@ function destroyBuilding() {
   renderCity();
 }
 
-// ── Fires & smoke ─────────────────────────────────────────────────────────────
 function landCivilian(fc) {
   for (let i=0;i<14;i++)
     fires.push({x:fc.x+(Math.random()-0.5)*220,y:GROUND_Y-Math.random()*40,
@@ -385,7 +347,6 @@ function drawSmoke() {
   ctx.restore();
 }
 
-// ── Spawn ─────────────────────────────────────────────────────────────────────
 function spawnSingleThreat(def,isFriendly) {
   const ss=Math.random();
   let x,y;
@@ -419,17 +380,16 @@ function spawnTarget() {
   if (isFriendly) friendlyCount++;
 }
 
-// ── Intercept ─────────────────────────────────────────────────────────────────
 function checkSlice() {
   if (pmx<0) return;
   const dx=mx-pmx,dy=my-pmy,len=Math.sqrt(dx*dx+dy*dy);
-  if (len<6) return;
+  if (len<4) return;
   targets.forEach(t=>{
     if (t.sliced) return;
     const fx=t.x-pmx,fy=t.y-pmy;
     const tv=Math.max(0,Math.min(1,(fx*dx+fy*dy)/(len*len)));
     const cx=pmx+tv*dx-t.x,cy=pmy+tv*dy-t.y;
-    if (Math.sqrt(cx*cx+cy*cy)<t.radius*0.95) intercept(t);
+    if (Math.sqrt(cx*cx+cy*cy)<t.radius*1.1) intercept(t);
   });
 }
 
@@ -463,12 +423,10 @@ function cityHit(t){
   destroyBuilding();
   spawnExplosion(t.x,GROUND_Y,'#f84',30);
   addEffect(t.x,GROUND_Y-50,'CITY HIT','#f44');
-  // big flash in centre of screen
   effects.push({x:W/2,y:H/2,text:'CITY HIT',color:'#f44',life:1,vy:0,big:true});
   if(lives<=0)endGame();
 }
 
-// ── Game flow ─────────────────────────────────────────────────────────────────
 function startGame(){
   targets=[];particles=[];slashTrail=[];effects=[];explosions=[];
   fallingCivs=[];fires=[];
@@ -482,35 +440,28 @@ function startGame(){
 function endGame(){
   running=false;overlay.style.display='flex';
   overlay.innerHTML=`
-    <div class="final" style="font-size:42px;margin:18px 0">Survived ${dayCount} day${dayCount!==1?'s':''}<br>before the city fell.</div>
-    <div style="font-size:26px;color:#0ff">Score: ${score}</div>
-    <button class="btn" onclick="startGame()">REDEPLOY, MO</button>`;
+    <div class="final">Survived ${dayCount} day${dayCount!==1?'s':''}<br>before the city fell.</div>
+    <div style="font-size:clamp(18px,5vw,26px);color:#0ff;margin-top:8px">Score: ${score}</div>
+    <button class="btn" onclick="startGame()">REDEPLOY</button>`;
 }
 
-// ── Draw ──────────────────────────────────────────────────────────────────────
-// Sky colour stops: dawn → day → dusk → night → dawn
-// Each entry: [r,g,b] for top of sky, [r,g,b] for horizon
 const SKY_STOPS=[
-  { t:0.00, top:[2,8,24],    hor:[10,32,64]   }, // midnight
-  { t:0.18, top:[20,10,40],  hor:[80,40,80]   }, // pre-dawn purple
-  { t:0.25, top:[60,30,80],  hor:[220,100,60] }, // dawn orange
-  { t:0.35, top:[30,80,160], hor:[120,180,255]}, // morning blue
-  { t:0.50, top:[10,50,130], hor:[80,150,230] }, // midday
-  { t:0.65, top:[20,60,140], hor:[100,160,220]}, // afternoon
-  { t:0.75, top:[80,40,20],  hor:[230,120,40] }, // dusk orange
-  { t:0.85, top:[40,15,50],  hor:[120,40,80]  }, // twilight
-  { t:1.00, top:[2,8,24],    hor:[10,32,64]   }, // back to midnight
+  { t:0.00, top:[2,8,24],    hor:[10,32,64]   },
+  { t:0.18, top:[20,10,40],  hor:[80,40,80]   },
+  { t:0.25, top:[60,30,80],  hor:[220,100,60] },
+  { t:0.35, top:[30,80,160], hor:[120,180,255]},
+  { t:0.50, top:[10,50,130], hor:[80,150,230] },
+  { t:0.65, top:[20,60,140], hor:[100,160,220]},
+  { t:0.75, top:[80,40,20],  hor:[230,120,40] },
+  { t:0.85, top:[40,15,50],  hor:[120,40,80]  },
+  { t:1.00, top:[2,8,24],    hor:[10,32,64]   },
 ];
 
-// Moon visibility: 0=hidden, 1=full — only at night
 function moonAlpha(t){ return t<0.2||t>0.85 ? 1 : t<0.25 ? 1-(t-0.2)/0.05 : t>0.80 ? (t-0.80)/0.05 : 0; }
-// Sun visibility
 function sunAlpha(t){ return t>0.28&&t<0.78 ? 1 : t>0.23&&t<=0.28?(t-0.23)/0.05 : t>=0.78&&t<0.83?1-(t-0.78)/0.05 : 0; }
-
 function lerpRGB(a,b,f){ return a.map((v,i)=>Math.round(v+(b[i]-v)*f)); }
 
 function getSkyColors(t){
-  // find surrounding stops
   let lo=SKY_STOPS[0],hi=SKY_STOPS[SKY_STOPS.length-1];
   for(let i=0;i<SKY_STOPS.length-1;i++){
     if(t>=SKY_STOPS[i].t&&t<=SKY_STOPS[i+1].t){lo=SKY_STOPS[i];hi=SKY_STOPS[i+1];break;}
@@ -526,8 +477,6 @@ function drawSky(){
   g.addColorStop(0.6,`rgb(${hor})`);
   g.addColorStop(1,`rgb(${Math.round(hor[0]*0.5)},${Math.round(hor[1]*0.5)},${Math.round(hor[2]*0.5)})`);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-
-  // Stars — fade out during day
   const starAlpha=moonAlpha(dayTime)*0.7+0.05;
   ctx.fillStyle=`rgba(255,255,255,${starAlpha})`;
   for(let i=0;i<130;i++){
@@ -535,8 +484,6 @@ function drawSky(){
     const sy=(Math.cos(i*97.3)*0.5+0.5)*H*0.65;
     ctx.fillRect(sx,sy,i%9===0?2:1,i%9===0?2:1);
   }
-
-  // Moon
   const ma=moonAlpha(dayTime);
   if(ma>0.01){
     ctx.save();
@@ -545,8 +492,6 @@ function drawSky(){
     ctx.fillStyle='#e8dfc0'; ctx.shadowColor='#ffd'; ctx.shadowBlur=28; ctx.fill();
     ctx.restore();
   }
-
-  // Horizon glow at dawn/dusk
   const glowT=dayTime<0.5?dayTime:1-dayTime;
   const glowPeak=glowT>0.20&&glowT<0.32?(1-Math.abs(glowT-0.26)/0.06):0;
   if(glowPeak>0.01){
@@ -575,10 +520,8 @@ function drawTargets(){
     }
     ctx.shadowColor=t.color;ctx.shadowBlur=18;
     t.draw(ctx,1);
-
-    // "DO NOT SHOOT" label for first 10 friendlies
     if(t.friendly && !t.sliced && friendlyCount<=10){
-      ctx.rotate(-getAngle(t)); // un-rotate so text is always upright
+      ctx.rotate(-getAngle(t));
       ctx.shadowBlur=0;
       ctx.font='bold 11px Arial Black';
       ctx.textAlign='center';
@@ -587,7 +530,6 @@ function drawTargets(){
       ctx.fillStyle='#ff4444';
       ctx.fillText('✕ DO NOT SHOOT',0,-40);
     }
-
     ctx.restore();
   });
 }
@@ -625,8 +567,8 @@ function drawSlash(){
   for(let i=1;i<slashTrail.length;i++){
     const t=i/slashTrail.length;
     ctx.beginPath();ctx.moveTo(slashTrail[i-1].x,slashTrail[i-1].y);ctx.lineTo(slashTrail[i].x,slashTrail[i].y);
-    ctx.strokeStyle=`rgba(0,255,255,${t*0.9})`;ctx.lineWidth=t*6;ctx.lineCap='round';
-    ctx.shadowColor='#0ff';ctx.shadowBlur=12;ctx.stroke();
+    ctx.strokeStyle=`rgba(0,255,255,${t*0.9})`;ctx.lineWidth=t*8;ctx.lineCap='round';
+    ctx.shadowColor='#0ff';ctx.shadowBlur=14;ctx.stroke();
   }
   ctx.restore();
 }
@@ -635,10 +577,10 @@ function drawEffects(){
   effects.forEach(e=>{
     ctx.save();ctx.globalAlpha=e.life;ctx.fillStyle=e.color;
     if(e.big){
+      ctx.font=`bold clamp(24px,6vw,36px) Arial Black`;
       ctx.font='bold 36px Arial Black';
       ctx.textAlign='center';
       ctx.shadowColor='#f00';ctx.shadowBlur=24;
-      // pulse scale: starts big, settles
       const sc=1+e.life*0.4;
       ctx.translate(e.x,e.y);ctx.scale(sc,sc);
       ctx.fillText(e.text,0,0);
@@ -651,16 +593,16 @@ function drawEffects(){
 }
 
 function drawHUD(){
-  const isz=22,gap=5,sx=16,sy=16;
+  // On small screens, use smaller icons and tighter spacing
+  const isz=Math.min(22, W/22),gap=3,sx=16,sy=16;
   for(let i=0;i<10;i++){
     ctx.save();ctx.font=`${isz}px serif`;
     ctx.globalAlpha=i<lives?1.0:0.18;
     ctx.shadowColor='#0ff';ctx.shadowBlur=i<lives?8:0;
     ctx.fillText('🏢',sx+i*(isz+gap),sy+isz);ctx.restore();
   }
-  // Day counter
   ctx.save();
-  ctx.font='bold 15px Arial Black';
+  ctx.font=`bold ${Math.max(11,Math.min(15,W/28))}px Arial Black`;
   ctx.textAlign='left';
   ctx.fillStyle='rgba(0,0,0,0.45)';
   ctx.fillRect(14,46,130,22);
@@ -691,7 +633,6 @@ function drawCursor(){
   ctx.moveTo(mx,my-14);ctx.lineTo(mx,my+14);ctx.stroke();ctx.restore();
 }
 
-// ── Loop ──────────────────────────────────────────────────────────────────────
 function loop(){
   requestAnimationFrame(loop);
   drawSky();
@@ -704,21 +645,16 @@ function loop(){
   difficulty=0.3+frame/1800;
   if(friendlyCooldown>0) friendlyCooldown--;
 
-  // Day cycle
-  const prevDayTime=dayTime;
   dayTime=(frame%DAY_FRAMES)/DAY_FRAMES;
   if(frame>0&&frame%DAY_FRAMES===0){
     dayCount++;
-    // Day 3 is always peaceful; after that random ~20%
     peacefulDay = dayCount===2 ? true : Math.random()<0.20;
-    // no announcement — player figures it out
   }
   spawnTimer++;
   const interval=Math.max(28,80-difficulty*25);
   if(spawnTimer>=interval){
     spawnTimer=0;
     if(peacefulDay){
-      // peaceful day: mostly friendlies, very rare stray threat (~5% per spawn)
       if(Math.random()<0.05){
         const pool=THREATS.slice(0,Math.min(2+Math.floor(difficulty*5),THREATS.length));
         spawnSingleThreat(pool[Math.floor(Math.random()*pool.length)],false);
@@ -731,7 +667,7 @@ function loop(){
       if(wantFriendly){
         spawnSingleThreat(FRIENDLIES[Math.floor(Math.random()*FRIENDLIES.length)],true);
         friendlyCount++;
-      } else if(!wantFriendly){
+      } else {
         const pool=THREATS.slice(0,Math.min(2+Math.floor(difficulty*5),THREATS.length));
         const def=pool[Math.floor(Math.random()*pool.length)];
         if(def.id==='swarm'){
@@ -771,7 +707,7 @@ function loop(){
   fallingCivs=fallingCivs.filter(fc=>fc.y<GROUND_Y+80);
 
   fires.forEach(f=>f.life-=f.decay);fires=fires.filter(f=>f.life>0);
-  if(smokeOpacity>0)smokeOpacity=Math.max(0,smokeOpacity-0.00444); // ~15s at 60fps
+  if(smokeOpacity>0)smokeOpacity=Math.max(0,smokeOpacity-0.00444);
   particles.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=0.12;p.life-=p.decay;});
   particles=particles.filter(p=>p.life>0);
   explosions.forEach(e=>{e.r+=4;e.life-=0.06;});
@@ -781,7 +717,7 @@ function loop(){
   if(comboTimer>0){comboTimer--;if(comboTimer===0){combo=0;comboEl.style.opacity=0;}}
 
   slashTrail.push({x:mx,y:my});
-  if(slashTrail.length>20)slashTrail.shift();
+  if(slashTrail.length>22)slashTrail.shift();
   checkSlice();
 
   drawExplosions();drawSlash();drawTargets();drawFallingCivs();
@@ -789,12 +725,36 @@ function loop(){
   pmx=mx;pmy=my;
 }
 
+// ── Input ─────────────────────────────────────────────────────────────────────
 canvas.addEventListener('mousemove',e=>{mx=e.clientX;my=e.clientY;});
 canvas.addEventListener('mouseleave',()=>{mx=-999;my=-999;slashTrail.length=0;});
-canvas.addEventListener('touchstart',e=>{e.preventDefault();const t=e.touches[0];mx=t.clientX;my=t.clientY;},{passive:false});
-canvas.addEventListener('touchmove',e=>{e.preventDefault();const t=e.touches[0];mx=t.clientX;my=t.clientY;},{passive:false});
-canvas.addEventListener('touchend',()=>{mx=-999;my=-999;slashTrail.length=0;});
+
+// Multi-touch: track first touch only for slicing
+canvas.addEventListener('touchstart',e=>{
+  e.preventDefault();
+  const t=e.touches[0];
+  mx=t.clientX; my=t.clientY;
+  pmx=t.clientX; pmy=t.clientY;
+  slashTrail.length=0;
+},{passive:false});
+
+canvas.addEventListener('touchmove',e=>{
+  e.preventDefault();
+  const t=e.touches[0];
+  mx=t.clientX; my=t.clientY;
+},{passive:false});
+
+canvas.addEventListener('touchend',e=>{
+  e.preventDefault();
+  // keep trail visible briefly then clear
+  setTimeout(()=>{ mx=-999; my=-999; slashTrail.length=0; }, 80);
+},{passive:false});
+
 document.getElementById('startBtn').addEventListener('click',startGame);
+
+// Prevent default scrolling/zooming on the whole page
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+
 loop();
 </script>
 </body>
